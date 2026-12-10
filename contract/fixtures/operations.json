@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "vectors": [
+    {
+      "name": "original",
+      "request": {
+        "operation_id": "17c84181-ff3c-4bff-b1da-b868029b318e",
+        "currency": "USD",
+        "effective_date": "2026-10-01",
+        "entries": [
+          {
+            "account": "CASH",
+            "direction": "debit",
+            "amount_cents": 1250
+          },
+          {
+            "account": "CLEARING",
+            "direction": "credit",
+            "amount_cents": 1250
+          }
+        ]
+      },
+      "canonical": "[\"USD\",\"2026-10-01\",[[\"CASH\",\"debit\",1250],[\"CLEARING\",\"credit\",1250]]]",
+      "sha256": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c"
+    },
+    {
+      "name": "permuted",
+      "request": {
+        "operation_id": "17c84181-ff3c-4bff-b1da-b868029b318e",
+        "currency": "USD",
+        "effective_date": "2026-10-01",
+        "entries": [
+          {
+            "account": "CLEARING",
+            "direction": "credit",
+            "amount_cents": 1250
+          },
+          {
+            "account": "CASH",
+            "direction": "debit",
+            "amount_cents": 1250
+          }
+        ]
+      },
+      "canonical": "[\"USD\",\"2026-10-01\",[[\"CASH\",\"debit\",1250],[\"CLEARING\",\"credit\",1250]]]",
+      "sha256": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c"
+    },
+    {
+      "name": "conflicting",
+      "request": {
+        "operation_id": "17c84181-ff3c-4bff-b1da-b868029b318e",
+        "currency": "USD",
+        "effective_date": "2026-10-01",
+        "entries": [
+          {
+            "account": "CASH",
+            "direction": "debit",
+            "amount_cents": 1251
+          },
+          {
+            "account": "CLEARING",
+            "direction": "credit",
+            "amount_cents": 1251
+          }
+        ]
+      },
+      "canonical": "[\"USD\",\"2026-10-01\",[[\"CASH\",\"debit\",1251],[\"CLEARING\",\"credit\",1251]]]",
+      "sha256": "fa499b26b1b7bb501967807121fcce3f879aa67f89b6c3a2b6c925e5f219ef49"
+    }
+  ],
+  "http_steps": [
+    [
+      "GET",
+      null,
+      404,
+      "operation_not_found"
+    ],
+    [
+      "POST",
+      "empty",
+      422,
+      "invalid_operation"
+    ],
+    [
+      "POST",
+      "unbalanced",
+      422,
+      "invalid_operation"
+    ],
+    [
+      "GET",
+      null,
+      404,
+      "operation_not_found"
+    ],
+    [
+      "POST",
+      "original",
+      201,
+      "posted"
+    ],
+    [
+      "POST",
+      "permuted",
+      200,
+      "posted"
+    ],
+    [
+      "POST",
+      "conflicting",
+      409,
+      "operation_id_conflict"
+    ],
+    [
+      "GET",
+      null,
+      200,
+      "posted"
+    ]
+  ],
+  "invalid": {
+    "empty": {
+      "operation_id": "17c84181-ff3c-4bff-b1da-b868029b318e",
+      "currency": "USD",
+      "effective_date": "2026-10-01",
+      "entries": []
+    },
+    "unbalanced": {
+      "operation_id": "17c84181-ff3c-4bff-b1da-b868029b318e",
+      "currency": "USD",
+      "effective_date": "2026-10-01",
+      "entries": [
+        {
+          "account": "CASH",
+          "direction": "debit",
+          "amount_cents": 1250
+        },
+        {
+          "account": "CLEARING",
+          "direction": "credit",
+          "amount_cents": 1251
+        }
+      ]
+    }
+  },
+  "recovery": [
+    {
+      "name": "lost response",
+      "events": [
+        "commit",
+        "drop response",
+        "lookup matching digest"
+      ],
+      "expected": "done"
+    },
+    {
+      "name": "in-flight lookup",
+      "events": [
+        "timeout",
+        "lookup 404",
+        "retry same ID and payload",
+        "matching receipt"
+      ],
+      "expected": "done"
+    },
+    {
+      "name": "conflicting lookup",
+      "events": [
+        "timeout",
+        "lookup mismatching digest"
+      ],
+      "expected": "conflict"
+    },
+    {
+      "name": "budget exhausted",
+      "events": [
+        "timeout",
+        "lookup 404",
+        "retry budget exhausted"
+      ],
+      "expected": "unknown"
+    },
+    {
+      "name": "expired lease",
+      "events": [
+        "A pauses",
+        "B reclaims",
+        "A resumes"
+      ],
+      "expected": "A updates zero rows"
+    },
+    {
+      "name": "local crash",
+      "events": [
+        "receive 201",
+        "kill before local done",
+        "reclaim",
+        "lookup matching digest"
+      ],
+      "expected": "done"
+    }
+  ]
+}
