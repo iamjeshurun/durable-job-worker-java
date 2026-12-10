@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # JUnit 5 suite. Testcontainers starts PostgreSQL 16 on the runner's Docker.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21", cache: maven}
+      - run: make test
+
+  contract:
+    # Existing Python checks against the fixture-profile service and its PostgreSQL service in Compose.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: make up
+      - name: Wait for the worker
+        run: |
+          for i in $(seq 90); do
+            curl -s -o /dev/null http://127.0.0.1:18303/jobs/00000000-0000-0000-0000-000000000000 && exit 0
+            sleep 2
+          done
+          docker compose -p flagshipday2worker logs; exit 1
+      - run: make contract-test
+      - run: make m1
+      - if: always()
+        run: docker compose -p flagshipday2worker down -v
