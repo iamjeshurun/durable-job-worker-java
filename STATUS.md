@@ -12,3 +12,13 @@ Run make up and wait for startup, then make contract-test against the fresh fixt
 Both replacement workers recomputed the request digest from the persisted payload and accepted the original Rails receipt. The failure proxy logged the first committed 201 before dropping the reply. The second drill killed Java during its explicit local completion transaction. No duplicate POST occurred in either trace. These are two synthetic settlement scenarios against the real Rails API and separate PostgreSQL databases in a single test stack.
 
 [Recorded HTTP and database evidence](reports/day3-recovery.json) · [Reproduction instructions](integration/README.md)
+
+## Day 4 · JUnit 5 + Testcontainers suite
+
+`make test` runs 5 JUnit tests against PostgreSQL 16 in Testcontainers. It uses host Maven when present; otherwise it runs Maven in the maven:3.9-eclipse-temurin-21 image with the Docker socket mounted. Verified December 10, 2026: `Tests run: 5, Failures: 0, Errors: 0, Skipped: 0`, BUILD SUCCESS, on two consecutive runs.
+
+- PostingDigestTest: the three shared digest vectors.
+- LeaseFencingTest: the expired owner gets 409 and leaves the row unchanged. The current owner completes once and a repeat gets 409. Four concurrent clients complete 1,000 unique jobs, each done at fence 1 after one attempt.
+- DeliveryRecoveryTest (delivery profile, in-process contract ledger): (1) the reply is lost after commit, the job becomes unknown at fence 1, and then GET → digest match → done at fence 2. (2) The first local done update is aborted after a 201, the job stays submitted at fence 1, and then GET → done at fence 2. Both record exactly one POST and one GET.
+
+These tests simulate the crash with an aborted transaction and the next scheduled claim. The real SIGKILL drills against Rails remain `make m3-integration` and were not rerun here. The existing Python checks still pass against a freshly rebuilt image: `make contract-test` (3 digest vectors, 8 HTTP steps) and `make m1`. The Dockerfile now packages with -DskipTests. Next: CI.
