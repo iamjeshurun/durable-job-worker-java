@@ -1,0 +1,28 @@
+services:
+  ledgerdb:
+    image: postgres:16
+    environment: {POSTGRES_PASSWORD: local}
+    volumes: ["../../ledger-rails/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro"]
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U postgres"], interval: 1s, timeout: 3s, retries: 30}
+  ledger:
+    build: ../../ledger-rails
+    environment: {DATABASE_URL: "postgres://postgres:local@ledgerdb/postgres"}
+    depends_on: {ledgerdb: {condition: service_healthy}}
+  proxy:
+    image: python:3.13-alpine
+    command: ["python","-u","/fault.py"]
+    volumes: ["./fault.py:/fault.py:ro"]
+  workerdb:
+    image: postgres:16
+    environment: {POSTGRES_PASSWORD: local}
+    healthcheck: {test: ["CMD-SHELL","pg_isready -U postgres"], interval: 1s, timeout: 3s, retries: 30}
+  worker:
+    build: ..
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://workerdb/postgres
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: local
+      SPRING_PROFILES_ACTIVE: delivery
+      LEDGER_URL: http://proxy:8000/api/operations
+    ports: ["127.0.0.1::8080"]
+    depends_on: {workerdb: {condition: service_healthy}, proxy: {condition: service_started}, ledger: {condition: service_started}}

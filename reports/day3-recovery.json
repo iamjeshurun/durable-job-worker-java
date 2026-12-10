@@ -1,0 +1,173 @@
+{
+  "verified_at": "2026-12-10T21:14:17.147816+00:00",
+  "environment": "isolated local Docker Compose",
+  "ledger_revision": "54878f7c74db51c0654a3ecc4d3cce23744c05c6",
+  "runs": [
+    {
+      "scenario": "drop",
+      "job_id": "df66ec72-d3a9-4777-9e10-5e14b23ea2ed",
+      "operation_id": "869fae0d-80ca-4da1-99f1-d77e6878e686",
+      "worker_stop": "SIGKILL",
+      "before_restart": {
+        "state": "unknown",
+        "fence": 1,
+        "attempts": 1,
+        "result": null
+      },
+      "after_restart": {
+        "state": "done",
+        "fence": 2,
+        "attempts": 2,
+        "result": {
+          "status": "posted",
+          "ledger_seq": 1,
+          "operation_id": "869fae0d-80ca-4da1-99f1-d77e6878e686",
+          "request_digest": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c"
+        }
+      },
+      "http": [
+        {
+          "method": "POST",
+          "path": "/api/operations",
+          "status": 201,
+          "receipt": {
+            "operation_id": "869fae0d-80ca-4da1-99f1-d77e6878e686",
+            "request_digest": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c",
+            "ledger_seq": 1,
+            "status": "posted"
+          },
+          "dropped": true
+        },
+        {
+          "method": "GET",
+          "path": "/api/operations/869fae0d-80ca-4da1-99f1-d77e6878e686",
+          "status": 200,
+          "receipt": {
+            "operation_id": "869fae0d-80ca-4da1-99f1-d77e6878e686",
+            "request_digest": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c",
+            "ledger_seq": 1,
+            "status": "posted"
+          },
+          "dropped": false
+        }
+      ],
+      "ledger_before_restart": {
+        "operations": 1,
+        "entries": 2,
+        "net_cents": 0,
+        "lines": [
+          [
+            "CASH",
+            "debit",
+            1250
+          ],
+          [
+            "CLEARING",
+            "credit",
+            1250
+          ]
+        ]
+      },
+      "ledger_after_recovery": {
+        "operations": 1,
+        "entries": 2,
+        "net_cents": 0,
+        "lines": [
+          [
+            "CASH",
+            "debit",
+            1250
+          ],
+          [
+            "CLEARING",
+            "credit",
+            1250
+          ]
+        ]
+      }
+    },
+    {
+      "scenario": "kill-before-local-commit",
+      "job_id": "a1f6a41f-e2ab-474c-a88e-c6e14302dfac",
+      "operation_id": "daa27013-9d80-41ec-9427-4ef86d60fe70",
+      "worker_stop": "SIGKILL",
+      "before_restart": {
+        "state": "submitted",
+        "fence": 1,
+        "attempts": 1,
+        "result": null
+      },
+      "after_restart": {
+        "state": "done",
+        "fence": 2,
+        "attempts": 2,
+        "result": {
+          "status": "posted",
+          "ledger_seq": 2,
+          "operation_id": "daa27013-9d80-41ec-9427-4ef86d60fe70",
+          "request_digest": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c"
+        }
+      },
+      "http": [
+        {
+          "method": "POST",
+          "path": "/api/operations",
+          "status": 201,
+          "receipt": {
+            "operation_id": "daa27013-9d80-41ec-9427-4ef86d60fe70",
+            "request_digest": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c",
+            "ledger_seq": 2,
+            "status": "posted"
+          },
+          "dropped": false
+        },
+        {
+          "method": "GET",
+          "path": "/api/operations/daa27013-9d80-41ec-9427-4ef86d60fe70",
+          "status": 200,
+          "receipt": {
+            "operation_id": "daa27013-9d80-41ec-9427-4ef86d60fe70",
+            "request_digest": "daf90329c2c132727951bd2cba2706c7fde14db8655ad91f4d280f655c31ac8c",
+            "ledger_seq": 2,
+            "status": "posted"
+          },
+          "dropped": false
+        }
+      ],
+      "ledger_before_restart": {
+        "operations": 1,
+        "entries": 2,
+        "net_cents": 0,
+        "lines": [
+          [
+            "CASH",
+            "debit",
+            1250
+          ],
+          [
+            "CLEARING",
+            "credit",
+            1250
+          ]
+        ]
+      },
+      "ledger_after_recovery": {
+        "operations": 1,
+        "entries": 2,
+        "net_cents": 0,
+        "lines": [
+          [
+            "CASH",
+            "debit",
+            1250
+          ],
+          [
+            "CLEARING",
+            "credit",
+            1250
+          ]
+        ]
+      }
+    }
+  ]
+}

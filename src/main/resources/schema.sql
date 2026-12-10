@@ -4,3 +4,4 @@ CREATE TABLE IF NOT EXISTS jobs(
  fence bigint NOT NULL DEFAULT 0, attempts integer NOT NULL DEFAULT 0, result jsonb
 );
 CREATE INDEX IF NOT EXISTS jobs_claim ON jobs(state,lease_expires_at,id);
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
