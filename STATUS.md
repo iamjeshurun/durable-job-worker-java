@@ -12,3 +12,7 @@ Run make up and wait for startup, then make contract-test against the fresh fixt
 Both replacement workers recomputed the request digest from the persisted payload and accepted the original Rails receipt. The failure proxy logged the first committed 201 before dropping the reply. The second drill killed Java during its explicit local completion transaction. No duplicate POST occurred in either trace. These are two synthetic settlement scenarios against the real Rails API and separate PostgreSQL databases in a single test stack.
 
 [Recorded HTTP and database evidence](reports/day3-recovery.json) · [Reproduction instructions](integration/README.md)
+
+## Day 4 · Integration harness follows the Rails migrations
+
+ledger-rails is now a conventional Rails 8 app that applies its schema by migration at startup (ledger-rails PR 2). integration/compose.yaml no longer mounts the removed db/schema.sql. `make m3-integration` passed on December 10, 2026 against ledger-rails e36b2b5. Both drills ended done at fence 2, with one operation and two entries in the ledger. Evidence is in [reports/day4-rails-app-recovery.json](reports/day4-rails-app-recovery.json); the Day 3 report is unchanged.
