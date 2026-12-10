@@ -22,3 +22,7 @@ Both replacement workers recomputed the request digest from the persisted payloa
 - DeliveryRecoveryTest (delivery profile, in-process contract ledger): (1) the reply is lost after commit, the job becomes unknown at fence 1, and then GET → digest match → done at fence 2. (2) The first local done update is aborted after a 201, the job stays submitted at fence 1, and then GET → done at fence 2. Both record exactly one POST and one GET.
 
 These tests simulate the crash with an aborted transaction and the next scheduled claim. The real SIGKILL drills against Rails remain `make m3-integration` and were not rerun here. The existing Python checks still pass against a freshly rebuilt image: `make contract-test` (3 digest vectors, 8 HTTP steps) and `make m1`. The Dockerfile now packages with -DskipTests. Next: CI.
+
+## Day 4 · CI
+
+GitHub Actions (.github/workflows/ci.yml) has two jobs: **test** (`make test`) and **contract** (the existing Python checks against the Compose stack). First run on PR 3, December 10, 2026: both jobs passed (test 1m21s with Testcontainers PostgreSQL; contract 1m15s).
