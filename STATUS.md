@@ -23,6 +23,10 @@ Both replacement workers recomputed the request digest from the persisted payloa
 
 These tests simulate the crash with an aborted transaction and the next scheduled claim. The real SIGKILL drills against Rails remain `make m3-integration` and were not rerun here. The existing Python checks still pass against a freshly rebuilt image: `make contract-test` (3 digest vectors, 8 HTTP steps) and `make m1`. The Dockerfile now packages with -DskipTests. Next: CI.
 
+## Day 4 · Integration harness follows the Rails migrations
+
+ledger-rails is now a conventional Rails 8 app that applies its schema by migration at startup (ledger-rails PR 2). integration/compose.yaml no longer mounts the removed db/schema.sql. `make m3-integration` passed on December 10, 2026 against ledger-rails e36b2b5. Both drills ended done at fence 2, with one operation and two entries in the ledger. Evidence is in [reports/day4-rails-app-recovery.json](reports/day4-rails-app-recovery.json); the Day 3 report is unchanged.
+
 ## Day 4 · CI
 
 GitHub Actions (.github/workflows/ci.yml) has two jobs: **test** (`make test`) and **contract** (the existing Python checks against the Compose stack). First run on PR 3, December 10, 2026: both jobs passed (test 1m21s with Testcontainers PostgreSQL; contract 1m15s).
