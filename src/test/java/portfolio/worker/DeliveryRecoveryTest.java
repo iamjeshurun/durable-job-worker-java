@@ -121,6 +121,10 @@ class DeliveryRecoveryTest {
         final Set<String> dropFirstPostResponse = ConcurrentHashMap.newKeySet();
         final Map<String, JsonNode> posted = new ConcurrentHashMap<>();
         final Map<String, List<String>> calls = new ConcurrentHashMap<>();
+        /** Ledger-side effects (postings) per operation ID. */
+        final Map<String, Integer> effects = new ConcurrentHashMap<>();
+        /** Counterexample mode: every POST creates a new posting, ignoring the operation ID. */
+        volatile boolean nonIdempotent = false;
 
         private FakeLedger(HttpServer server) { this.server = server; }
 
@@ -154,7 +158,7 @@ class DeliveryRecoveryTest {
             String digest;
             try { digest = PostingDigest.digest(body, JSON); }
             catch (Exception e) { reply(ex, 422, JSON.createObjectNode().put("error", "invalid_operation")); return; }
-            JsonNode prior = posted.get(id);
+            JsonNode prior = nonIdempotent ? null : posted.get(id);
             if (prior != null) {
                 if (prior.get("request_digest").asText().equals(digest)) reply(ex, 200, prior);
                 else reply(ex, 409, JSON.createObjectNode().put("error", "operation_id_conflict"));
@@ -163,6 +167,7 @@ class DeliveryRecoveryTest {
             ObjectNode r = JSON.createObjectNode().put("operation_id", id).put("status", "posted")
                 .put("request_digest", digest).put("ledger_seq", posted.size() + 1L);
             posted.put(id, r);
+            effects.merge(id, 1, Integer::sum);
             if (dropFirstPostResponse.remove(id)) {
                 // Committed; now lose the reply. An uncaught handler exception makes HttpServer close the connection.
                 throw new java.io.IOException("drop response after commit");

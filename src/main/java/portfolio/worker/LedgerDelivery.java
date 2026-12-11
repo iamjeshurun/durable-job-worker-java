@@ -21,9 +21,15 @@ class LedgerDelivery {
     private final URI endpoint;
     private final org.springframework.transaction.support.TransactionTemplate transactions;
     private final String owner = UUID.randomUUID().toString();
+    /** M4 comparison only: "blind" re-POSTs after an unknown outcome instead of looking it up first. */
+    private final boolean blindRetry;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
 
-    LedgerDelivery(JdbcTemplate db, ObjectMapper json, org.springframework.transaction.support.TransactionTemplate transactions, @Value("${ledger.url}") URI endpoint) {
+    LedgerDelivery(JdbcTemplate db, ObjectMapper json, org.springframework.transaction.support.TransactionTemplate transactions, @Value("${ledger.url}") URI endpoint,
+            @Value("${ledger.retry-policy:lookup}") String retryPolicy) {
+        if (!retryPolicy.equals("lookup") && !retryPolicy.equals("blind"))
+            throw new IllegalArgumentException("ledger.retry-policy must be lookup or blind");
+        this.blindRetry = retryPolicy.equals("blind");
         this.db = db;
         this.json = json;
         this.endpoint = endpoint;
@@ -63,7 +69,7 @@ class LedgerDelivery {
             return;
         }
         try {
-            boolean lookup=job.lookup();
+            boolean lookup=job.lookup() && !blindRetry;
             HttpResponse<String> res=request(job,lookup);
             if (lookup && res.statusCode()==404) res=request(job,false);
             if (res.statusCode()==409 || res.statusCode()==422) {
