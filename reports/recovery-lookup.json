@@ -1,0 +1,15 @@
+{
+  "policy" : "lookup",
+  "seed" : 42,
+  "jobs" : 200,
+  "dropped" : 31,
+  "duplicate_effects" : 0,
+  "not_done" : 0,
+  "posts" : 200,
+  "gets" : 31,
+  "wall_seconds" : 18.184017842,
+  "throughput_jobs_per_s" : 10.998669366571775,
+  "delay_p50_s" : 8.306465,
+  "delay_p95_s" : 15.173013,
+  "delay_max_s" : 18.176757
+}

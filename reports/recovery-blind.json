@@ -1,0 +1,15 @@
+{
+  "policy" : "blind",
+  "seed" : 42,
+  "jobs" : 200,
+  "dropped" : 31,
+  "duplicate_effects" : 0,
+  "not_done" : 0,
+  "posts" : 231,
+  "gets" : 0,
+  "wall_seconds" : 19.477425259,
+  "throughput_jobs_per_s" : 10.268297649227806,
+  "delay_p50_s" : 8.77588,
+  "delay_p95_s" : 15.650009,
+  "delay_max_s" : 19.337222
+}

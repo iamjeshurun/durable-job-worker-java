@@ -45,3 +45,16 @@ GitHub Actions (.github/workflows/ci.yml) has two jobs: **test** (`make test`) a
 RetryPolicyLookupTest and RetryPolicyBlindTest assert these counts. Blind retry is safe only because the real ledger is idempotent; against the counterexample, every lost response posts twice. Lookup costs one GET per lost response and no extra POSTs.
 
 Test status (December 11, 2026, run while the canary benchmark loaded the Mac): the new M4 tests and the others passed, but `crashBeforeLocalDoneCommitResolvesByDigestLookup` failed once (fence 3, expected 2). It passed when rerun on its own. This looks timing-related under CPU load (an extra lease expiry); a full `make test` rerun is due once the Mac is idle. **Held:** fencing on/off, expired leases and stale workers in the seeded schedule, and the timed throughput and p95 queue-delay comparison (`make m4 SEED=42`).
+
+## M4 · timed retry-policy comparison: done for dropped responses (December 11, 2026)
+
+`make m4 SEED=42` → reports/recovery.md (and recovery-lookup.json, recovery-blind.json). 200 jobs are enqueued at once, and 31 of them, chosen by java.util.Random(42) at a 20% rate, have their first response dropped after commit. The ledger is the idempotent in-process contract ledger; one delivery worker drains the queue. Queue delay is the database-clock time from enqueue to done.
+
+| policy | duplicate effects | not done | POSTs | GETs | throughput jobs/s | delay p50 s | p95 s | max s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| lookup | 0 | 0 | 200 | 31 | 11.0 | 8.31 | 15.17 | 18.18 |
+| blind | 0 | 0 | 231 | 0 | 10.3 | 8.78 | 15.65 | 19.34 |
+
+Against the idempotent ledger, both policies end with one effect per job. Blind retry costs one extra POST per lost response; lookup costs one GET. Throughput and delay are close, because both wait the same 5 s unknown-state lease before retrying. The safety difference shows only against a non-idempotent ledger (RetryPolicyBlindTest: 6 duplicate effects for 6 lost responses). `make test`: 9 run, 2 skipped (the timed classes, which need -Dm4=true), 0 failures.
+
+Not covered yet: fencing on/off with a stale worker in the timed schedule, crash schedules, more than one worker, and repeated runs for variance. The host load was 6–8, so the timings are illustrative.
