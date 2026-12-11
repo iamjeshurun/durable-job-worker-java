@@ -21,3 +21,14 @@ test:
 	  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
 	  -e TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock \
 	  maven:3.9-eclipse-temurin-21 mvn -B test; fi
+
+# M4 timed comparison of retry policies: SEED=42 (JOBS=200, 20% dropped responses) -> reports/recovery.md
+SEED ?= 42
+.PHONY: m4
+m4:
+	docker run --rm -v "$(CURDIR)":/app -w /app -v flagship-worker-m2:/root/.m2 \
+	  -v /var/run/docker.sock:/var/run/docker.sock \
+	  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
+	  -e TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock \
+	  maven:3.9-eclipse-temurin-21 mvn -B -q test -Dtest='RecoveryBench*Test' -Dm4=true -Dseed=$(SEED) -Dsurefire.failIfNoSpecifiedTests=false
+	python3 scripts/recovery_report.py
