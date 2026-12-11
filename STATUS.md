@@ -30,3 +30,18 @@ ledger-rails is now a conventional Rails 8 app that applies its schema by migrat
 ## Day 4 · CI
 
 GitHub Actions (.github/workflows/ci.yml) has two jobs: **test** (`make test`) and **contract** (the existing Python checks against the Compose stack). First run on PR 3, December 10, 2026: both jobs passed (test 1m21s with Testcontainers PostgreSQL; contract 1m15s).
+
+## M4 · recovery strategies: seeded scenarios (timed comparison held)
+
+`ledger.retry-policy=lookup|blind`. The default, lookup, is unchanged: after an unknown outcome the next claim looks up the operation ID first. `blind` re-POSTs; it exists only for this comparison. The in-process contract ledger gained a non-idempotent counterexample mode and counts ledger-side effects per operation ID. RetryPolicyScenario uses java.util.Random(42) to choose which jobs' first responses are dropped after commit (6 of 12).
+
+| policy | ledger | dropped | duplicate effects | unresolved | POSTs | GETs |
+|---|---|---:|---:|---:|---:|---:|
+| lookup | idempotent | 6 | 0 | 0 | 12 | 6 |
+| lookup | non-idempotent | 6 | 0 | 0 | 12 | 6 |
+| blind | idempotent | 6 | 0 | 0 | 18 | 0 |
+| blind | non-idempotent | 6 | **6** | 0 | 18 | 0 |
+
+RetryPolicyLookupTest and RetryPolicyBlindTest assert these counts. Blind retry is safe only because the real ledger is idempotent; against the counterexample, every lost response posts twice. Lookup costs one GET per lost response and no extra POSTs.
+
+Test status (December 11, 2026, run while the canary benchmark loaded the Mac): the new M4 tests and the others passed, but `crashBeforeLocalDoneCommitResolvesByDigestLookup` failed once (fence 3, expected 2). It passed when rerun on its own. This looks timing-related under CPU load (an extra lease expiry); a full `make test` rerun is due once the Mac is idle. **Held:** fencing on/off, expired leases and stale workers in the seeded schedule, and the timed throughput and p95 queue-delay comparison (`make m4 SEED=42`).
